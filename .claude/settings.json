@@ -1,5 +1,16 @@
 {
   "enabledPlugins": {
     "impeccable@impeccable": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pnpm test:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)"
+    ],
+    "deny": [
+      "Read(./.env.local)"
+    ]
   }
 }
