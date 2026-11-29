@@ -10,6 +10,8 @@ export async function POST(request: Request): Promise<Response> {
   const name = String(form.get("name") ?? "");
   const email = form.get("email") ? String(form.get("email")) : null;
   const company = form.get("company") ? String(form.get("company")) : null;
+  // Issue #21 : la relance est reprogramvable (ou effacée) à l'édition.
+  const followup = form.get("followup") ? String(form.get("followup")) : null;
 
   if (!id) {
     redirect("/admin/contacts?error=Contact%20introuvable.");
@@ -20,6 +22,7 @@ export async function POST(request: Request): Promise<Response> {
       name,
       email,
       company,
+      followUpAt: followup,
     });
   } catch (error) {
     const message =

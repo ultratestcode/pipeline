@@ -15,6 +15,9 @@ export interface ContactFields {
   name: string;
   email: string | null;
   company: string | null;
+  // Issue #21 : la relance est reprogramvable à l'édition. Absent = ne pas
+  // y toucher ; null = l'effacer.
+  followUpAt?: string | null;
 }
 
 // Filtre de liste (Lot 6) : étape exacte et/ou texte dans nom/société.
@@ -27,7 +30,12 @@ export interface ContactsRepository {
   list(): Promise<Contact[]>;
   add(input: NewContactInput): Promise<Contact>;
   getById(id: string): Promise<Contact | null>;
-  setStage(id: string, stage: Stage): Promise<void>;
+  // followUpAt : null = solder la relance (effacer), absent = n'y pas toucher.
+  setStage(
+    id: string,
+    stage: Stage,
+    followUpAt?: string | null,
+  ): Promise<void>;
   update(id: string, fields: ContactFields): Promise<void>;
   delete(id: string): Promise<void>;
   search(filter: ContactFilter): Promise<Contact[]>;
@@ -59,8 +67,10 @@ export class ContactsService {
     if (!transition.ok) {
       throw new Error(transition.error);
     }
-    await this.repo.setStage(id, target);
-    return { ...contact, stage: target };
+    // Issue #21 : faire « Progresser » solde la relance — sinon le contact
+    //traité resterait bloqué dans « À relancer » avec le badge « en retard ».
+    await this.repo.setStage(id, target, null);
+    return { ...contact, stage: target, followUpAt: null };
   }
 
   // Lot 4 : lecture d'un contact pour l'écran de correction.
@@ -90,6 +100,7 @@ export class ContactsService {
       name: normalized.value.name,
       email: normalized.value.email ?? null,
       company: normalized.value.company ?? null,
+      followUpAt: normalized.value.followUpAt,
     };
     await this.repo.update(id, fields);
     return { ...contact, ...fields };

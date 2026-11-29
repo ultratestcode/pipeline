@@ -82,20 +82,40 @@ export class LibsqlContactsRepository implements ContactsRepository {
     return row ? rowToContact(row) : null;
   }
 
-  async setStage(id: string, stage: Stage): Promise<void> {
+  // Issue #21 : l'avance d'étape solde la relance — le service passe null
+  // pour effacer la date, dans la même écriture que l'étape. Absent (ex.
+  // jeu de données d'un test) = la date est conservée.
+  async setStage(
+    id: string,
+    stage: Stage,
+    followUpAt?: string | null,
+  ): Promise<void> {
+    const clear = followUpAt !== undefined;
     await this.db.execute({
-      sql: "UPDATE contacts SET stage = ?, updated_at = ? WHERE id = ?",
-      args: [stage, new Date().toISOString(), id],
+      sql: `UPDATE contacts SET stage = ?${
+        clear ? ", follow_up_at = ?" : ""
+      }, updated_at = ? WHERE id = ?`,
+      args: [
+        stage,
+        ...(clear ? [followUpAt ?? null] : []),
+        new Date().toISOString(),
+        id,
+      ],
     });
   }
 
   async update(id: string, fields: ContactFields): Promise<void> {
+    // Suivi de relance présent = réécrit (null = effacé) ; absent = conservé.
+    const followUpTouched = fields.followUpAt !== undefined;
     await this.db.execute({
-      sql: "UPDATE contacts SET name = ?, email = ?, company = ?, updated_at = ? WHERE id = ?",
+      sql: `UPDATE contacts SET name = ?, email = ?, company = ?${
+        followUpTouched ? ", follow_up_at = ?" : ""
+      }, updated_at = ? WHERE id = ?`,
       args: [
         fields.name,
         fields.email,
         fields.company,
+        ...(followUpTouched ? [fields.followUpAt ?? null] : []),
         new Date().toISOString(),
         id,
       ],
