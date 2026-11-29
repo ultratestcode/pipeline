@@ -8,15 +8,17 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { isDueForFollowUp } from "@/server/domain/contacts";
+import { civilDay, isDueForFollowUp } from "@/server/domain/contacts";
 
 const dir = mkdtempSync(path.join(tmpdir(), "pipeline-lot3-"));
 const dbPath = path.join(dir, "lot3.db");
 
+// Issue #22 : le helper du test doit employer le jour civil LOCAL, comme
+// l'écran — copier toISOString() rendait le test auto-coherent avec le bug.
 function isoDay(offsetDays: number): string {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
+  return civilDay(d);
 }
 const TODAY = isoDay(0);
 const PAST = isoDay(-2);
