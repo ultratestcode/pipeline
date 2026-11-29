@@ -33,6 +33,8 @@ La base locale est `data/pipeline.db` (gitignorée, surcharge par `PIPELINE_DB_P
 
 ## Pièges propres à ce repo
 
+- Utilise Context7 dès que tu as besoin de la doc d'une librairie ou d'une API ; pour Next 16, la doc locale sous `node_modules/next/dist/docs/` reste la référence en cas de doute.
+
 - **Next 16 + `cacheComponents`** : `export const dynamic = "force-dynamic"` est interdit. Une page qui lit la base ou les `searchParams` au rendu doit déclarer `export const instant = false`. Voir `AGENTS.md` : ce Next diffère de celui des données d'entraînement — lire `node_modules/next/dist/docs/` avant d'utiliser une API qu'on croit connaître.
 - Tests : tous dans `__tests__/` à la racine, arborescence miroir de `src/` (configuré dans `vitest.config.ts`). Les règles métier se testent avec un faux repository (pas de base) ; la persistance se teste sur **vraie base** dans un fichier temporaire — jamais de mock pour prouver la persistance.
 - Git : on travaille sur la branche `dev` (défaut du repo), identité d'auteur locale `testcode`. Pas de commit ni de push sans demande explicite ; push ≠ merge dans `main`.
