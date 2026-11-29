@@ -11,7 +11,11 @@ import {
 class FakeRepo implements ContactsRepository {
   saved: NewContactInput[] = [];
   contacts = new Map<string, Contact>();
-  stageWrites: Array<{ id: string; stage: Stage }> = [];
+  stageWrites: Array<{
+    id: string;
+    stage: Stage;
+    followUpAt: string | null;
+  }> = [];
 
   async list(): Promise<Contact[]> {
     return [];
@@ -36,8 +40,12 @@ class FakeRepo implements ContactsRepository {
     return this.contacts.get(id) ?? null;
   }
 
-  async setStage(id: string, stage: Stage): Promise<void> {
-    this.stageWrites.push({ id, stage });
+  async setStage(
+    id: string,
+    stage: Stage,
+    followUpAt?: string | null,
+  ): Promise<void> {
+    this.stageWrites.push({ id, stage, followUpAt: followUpAt ?? null });
   }
 
   updateWrites: Array<{
@@ -45,11 +53,17 @@ class FakeRepo implements ContactsRepository {
     name: string;
     email: string | null;
     company: string | null;
+    followUpAt?: string | null;
   }> = [];
 
   async update(
     id: string,
-    fields: { name: string; email: string | null; company: string | null },
+    fields: {
+      name: string;
+      email: string | null;
+      company: string | null;
+      followUpAt?: string | null;
+    },
   ): Promise<void> {
     this.updateWrites.push({ id, ...fields });
   }
@@ -74,7 +88,7 @@ class FakeRepo implements ContactsRepository {
   }
 
   // Fabrique un contact existant à une étape donnée pour les tests.
-  seed(id: string, stage: Stage): void {
+  seed(id: string, stage: Stage, followUpAt: string | null = null): void {
     const now = new Date().toISOString();
     this.contacts.set(id, {
       id,
@@ -82,7 +96,7 @@ class FakeRepo implements ContactsRepository {
       email: null,
       company: null,
       stage,
-      followUpAt: null,
+      followUpAt,
       createdAt: now,
       updatedAt: now,
     });
@@ -133,7 +147,22 @@ describe("ContactsService.advanceContact", () => {
     const repo = new FakeRepo();
     repo.seed("c1", "new");
     await new ContactsService(repo).advanceContact("c1", "contacted");
-    expect(repo.stageWrites).toEqual([{ id: "c1", stage: "contacted" }]);
+    expect(repo.stageWrites).toEqual([
+      { id: "c1", stage: "contacted", followUpAt: null },
+    ]);
+  });
+
+  it("avancer solde la relance programmée : l'écriture efface la date (issue #21)", async () => {
+    const repo = new FakeRepo();
+    repo.seed("c1", "new", "2026-11-29");
+    const result = await new ContactsService(repo).advanceContact(
+      "c1",
+      "contacted",
+    );
+    expect(repo.stageWrites).toEqual([
+      { id: "c1", stage: "contacted", followUpAt: null },
+    ]);
+    expect(result.followUpAt).toBeNull();
   });
 
   it("refuse une transition hors séquence et n'écrit rien", async () => {
@@ -178,8 +207,29 @@ describe("ContactsService.updateContact", () => {
         name: "Camille Ferrand",
         email: "camille@valois.fr",
         company: null,
+        followUpAt: null,
       },
     ]);
+  });
+
+  it("la correction peut reprogrammer la relance (issue #21)", async () => {
+    const repo = new FakeRepo();
+    repo.seed("c1", "new", "2026-11-29");
+    await new ContactsService(repo).updateContact("c1", {
+      name: "Semé",
+      followUpAt: "2026-12-10",
+    });
+    expect(repo.updateWrites[0]).toMatchObject({ followUpAt: "2026-12-10" });
+  });
+
+  it("vider le champ relance l'efface (issue #21)", async () => {
+    const repo = new FakeRepo();
+    repo.seed("c1", "new", "2026-11-29");
+    await new ContactsService(repo).updateContact("c1", {
+      name: "Semé",
+      followUpAt: " ",
+    });
+    expect(repo.updateWrites[0]).toMatchObject({ followUpAt: null });
   });
 
   it("refuse un email invalide et n'écrit rien", async () => {

@@ -96,4 +96,31 @@ describe("Lot 3 · Savoir qui relancer aujourd'hui", () => {
     const withDate = stored.find((c) => c.name === "Relance aujourdhui");
     expect(withDate?.followUpAt).toBe(TODAY);
   });
+
+  it("critère 5 — relance traitée par « Progresser » : sort du groupe (issue #21)", async () => {
+    await addContact("Relance soldee", TODAY);
+    const seeded = (await listContacts()).find(
+      (c) => c.name === "Relance soldee",
+    );
+    expect(seeded).toBeDefined();
+
+    const { POST } = await import("@/app/api/contacts/advance/route");
+    await POST(
+      new Request("http://localhost/api/contacts/advance", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          id: seeded!.id,
+          target: "contacted",
+        }),
+      }),
+    ).catch(() => null);
+
+    // Avancer = traiter la relance : la date est soldée, plus de groupe.
+    expect(dueNames(await listContacts())).not.toContain("Relance soldee");
+    const after = (await listContacts()).find(
+      (c) => c.name === "Relance soldee",
+    );
+    expect(after?.followUpAt).toBeNull();
+  });
 });
