@@ -33,13 +33,14 @@ async function seed(
   name: string,
   company: string | null,
   stage: Stage,
+  email: string | null = null,
 ): Promise<void> {
   const db = await openDb();
   const { LibsqlContactsRepository } = await import(
     "@/server/data/contacts-repo"
   );
   const repo = new LibsqlContactsRepository(db);
-  const created = await repo.add({ name, email: null, company });
+  const created = await repo.add({ name, email, company });
   if (stage !== "new") {
     await repo.setStage(created.id, stage);
   }
@@ -61,6 +62,7 @@ describe("Lot 6 · Retrouver un contact d'un coup d'œil", () => {
     await seed("Marc Dufresne", "Atelier Nord", "new");
     await seed("Sophie Ravel", "Cabinet Ravel", "won");
     await seed("Menuiserie du Coin", null, "new");
+    await seed("Karim Belaïdi", "Océanix", "new", "karim@oceanix.fr");
   });
 
   it("critère 1 — filtre sur « contacté » : seuls ceux-ci s'affichent", async () => {
@@ -72,6 +74,16 @@ describe("Lot 6 · Retrouver un contact d'un coup d'œil", () => {
     expect(found.sort()).toEqual(
       ["Camille Ferrand", "Menuiserie du Coin"].sort(),
     );
+  });
+
+  it("critère 2 bis — recherche sur une portion d'email : le contact est retrouvé", async () => {
+    // « oceanix » n'apparaît que dans l'e-mail karim@oceanix.fr : ni dans le
+    // nom (« Karim Belaïdi ») ni dans la société (« Océanix », é non ASCII).
+    expect(await search(undefined, "oceanix")).toEqual(["Karim Belaïdi"]);
+  });
+
+  it("critère 2 ter — q ne matche ni nom, ni société, ni email : rien ne s'affiche", async () => {
+    expect(await search(undefined, "zzzzzz")).toEqual([]);
   });
 
   it("critère 3 — recharger l'URL avec les paramètres rejoue le même filtre", async () => {
