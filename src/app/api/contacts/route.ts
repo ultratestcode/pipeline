@@ -3,8 +3,12 @@
 
 import { redirect } from "next/navigation";
 import { getContactsService } from "@/server/data/contacts-service";
+import { assertSameOrigin } from "@/app/api/same-origin";
 
 export async function POST(request: Request): Promise<Response> {
+  const crossOrigin = assertSameOrigin(request);
+  if (crossOrigin) return crossOrigin;
+
   const contentType = request.headers.get("content-type") ?? "";
   let name = "";
   let email: string | null = null;

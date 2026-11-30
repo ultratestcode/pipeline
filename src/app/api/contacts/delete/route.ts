@@ -4,8 +4,12 @@
 
 import { redirect } from "next/navigation";
 import { getContactsService } from "@/server/data/contacts-service";
+import { assertSameOrigin } from "@/app/api/same-origin";
 
 export async function POST(request: Request): Promise<Response> {
+  const crossOrigin = assertSameOrigin(request);
+  if (crossOrigin) return crossOrigin;
+
   const form = await request.formData();
   const id = String(form.get("id") ?? "");
 
@@ -14,6 +18,15 @@ export async function POST(request: Request): Promise<Response> {
   }
   if (form.get("ask")) {
     redirect(`/admin/contacts?confirm=${encodeURIComponent(id)}`);
+  }
+  // Issue #23 : la seconde validation est exigée ICI, pas seulement à
+  // l'écran — sinon un POST {id} direct supprimerait sans confirmation.
+  if (!form.get("confirmed")) {
+    redirect(
+      `/admin/contacts?error=${encodeURIComponent(
+        "Suppression non confirmée : revalidez à l'écran.",
+      )}`,
+    );
   }
 
   try {

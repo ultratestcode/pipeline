@@ -83,6 +83,14 @@ export function isDueForFollowUp(
   return followUpAt <= today;
 }
 
+// Issue #22 : « aujourd'hui » est le jour CIVIL LOCAL, pas le jour UTC.
+// toISOString().slice(0,10) rend la veille entre minuit et 1h-2h locales en
+// Europe/Paris — les relances du jour disparaissaient du groupe.
+export function civilDay(now: Date = new Date()): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 export function isStage(value: unknown): value is Stage {
   return (STAGES as readonly unknown[]).includes(value);
 }

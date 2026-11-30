@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  civilDay,
   isDueForFollowUp,
   normalizeNewContactInput,
 } from "@/server/domain/contacts";
@@ -30,6 +31,26 @@ describe("isDueForFollowUp — groupe « À relancer »", () => {
   it("étape terminale : hors du groupe même en retard", () => {
     expect(isDueForFollowUp("2026-11-01", "won", TODAY)).toBe(false);
     expect(isDueForFollowUp("2026-11-01", "lost", TODAY)).toBe(false);
+  });
+});
+
+describe("civilDay — le jour « aujourd'hui » du groupe (issue #22)", () => {
+  it("retourne le jour CIVIL local en YYYY-MM-DD", () => {
+    // Minuit et demi local du 29 nov. 2026 : c'est le 29, pas la veille UTC.
+    expect(civilDay(new Date(2026, 10, 29, 0, 30))).toBe("2026-11-29");
+  });
+
+  it("à 00:30 local, rend le jour local et non la veille UTC (le bug #22)", () => {
+    // Pacific/Kiritimati = UTC+14 : 28 nov. 12:00 UTC y est le 29 nov. 02:00.
+    const saved = process.env.TZ;
+    process.env.TZ = "Pacific/Kiritimati";
+    try {
+      const instant = new Date(Date.UTC(2026, 10, 28, 12, 0));
+      expect(instant.toISOString().slice(0, 10)).toBe("2026-11-28"); // l'ancien bug
+      expect(civilDay(instant)).toBe("2026-11-29"); // le vrai jour civil local
+    } finally {
+      process.env.TZ = saved;
+    }
   });
 });
 

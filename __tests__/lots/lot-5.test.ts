@@ -102,4 +102,14 @@ describe("Lot 5 · Retirer un contact de la liste", () => {
     check.close();
     expect(stored.map((c) => c.id)).not.toContain(id);
   });
+
+  it("critère 4 — POST direct sans confirmation : rien n'est supprimé (issue #23)", async () => {
+    const id = await seedContact("Sans confirmation");
+
+    const { POST } = await import("@/app/api/contacts/delete/route");
+    // Attaque/erreur : POST {id} seul, sans ask ni confirmed — la seconde
+    // validation doit être exigée côté serveur, pas seulement à l'écran.
+    await expect(POST(deleteRequest({ id }))).rejects.toThrow(/NEXT_REDIRECT/);
+    expect(await readBack(id)).not.toBeNull();
+  });
 });

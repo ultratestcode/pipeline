@@ -13,7 +13,13 @@ export function getContactsService(): Promise<ContactsService> {
       const db = openDb();
       await initSchema(db);
       return new ContactsService(new LibsqlContactsRepository(db));
-    })();
+    })().catch((error: unknown) => {
+      // Issue #24 : un échec d'initialisation ne doit pas empoisonner le
+      // process — la promesse rejetée est remisée, la requête suivante
+      // retente (blip réseau Turso, fichier temporairement verrouillé…).
+      servicePromise = null;
+      throw error;
+    });
   }
   return servicePromise;
 }

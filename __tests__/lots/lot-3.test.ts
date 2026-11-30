@@ -8,15 +8,17 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { isDueForFollowUp } from "@/server/domain/contacts";
+import { civilDay, isDueForFollowUp } from "@/server/domain/contacts";
 
 const dir = mkdtempSync(path.join(tmpdir(), "pipeline-lot3-"));
 const dbPath = path.join(dir, "lot3.db");
 
+// Issue #22 : le helper du test doit employer le jour civil LOCAL, comme
+// l'écran — copier toISOString() rendait le test auto-coherent avec le bug.
 function isoDay(offsetDays: number): string {
   const d = new Date();
   d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
+  return civilDay(d);
 }
 const TODAY = isoDay(0);
 const PAST = isoDay(-2);
@@ -93,5 +95,32 @@ describe("Lot 3 · Savoir qui relancer aujourd'hui", () => {
 
     const withDate = stored.find((c) => c.name === "Relance aujourdhui");
     expect(withDate?.followUpAt).toBe(TODAY);
+  });
+
+  it("critère 5 — relance traitée par « Progresser » : sort du groupe (issue #21)", async () => {
+    await addContact("Relance soldee", TODAY);
+    const seeded = (await listContacts()).find(
+      (c) => c.name === "Relance soldee",
+    );
+    expect(seeded).toBeDefined();
+
+    const { POST } = await import("@/app/api/contacts/advance/route");
+    await POST(
+      new Request("http://localhost/api/contacts/advance", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          id: seeded!.id,
+          target: "contacted",
+        }),
+      }),
+    ).catch(() => null);
+
+    // Avancer = traiter la relance : la date est soldée, plus de groupe.
+    expect(dueNames(await listContacts())).not.toContain("Relance soldee");
+    const after = (await listContacts()).find(
+      (c) => c.name === "Relance soldee",
+    );
+    expect(after?.followUpAt).toBeNull();
   });
 });

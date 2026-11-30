@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Mini CRM de prospection mono-utilisateur. **`INTENT.md` à la racine fait autorité** sur le produit, l'architecture et le hors-périmètre (pas d'auth, pas de multi-util) : le lire avant toute évolution et ne pas le contredire.
 
+Les décisions d'architecture sont dans `docs/decisions/` (ADR, format MADR) : lire l'ADR concerné avant de changer une brique, et ne pas reproposer une option qu'un ADR « accepted » a écartée.
+
 ## Commandes
 
 ```bash
@@ -30,6 +32,8 @@ présentation → service → données. **Seul `src/server/data/` parle à la ba
 La base locale est `data/pipeline.db` (gitignorée, surcharge par `PIPELINE_DB_PATH`). Le critère « les contacts survivent au redémarrage » est verrouillé par un test d'intégration qui insère, **ferme la connexion, rouvre le fichier** et vérifie (voir `contacts-repo.test.ts`) — le maintenir quand on ajoute des tables.
 
 ## Pièges propres à ce repo
+
+- Utilise Context7 dès que tu as besoin de la doc d'une librairie ou d'une API ; pour Next 16, la doc locale sous `node_modules/next/dist/docs/` reste la référence en cas de doute.
 
 - **Next 16 + `cacheComponents`** : `export const dynamic = "force-dynamic"` est interdit. Une page qui lit la base ou les `searchParams` au rendu doit déclarer `export const instant = false`. Voir `AGENTS.md` : ce Next diffère de celui des données d'entraînement — lire `node_modules/next/dist/docs/` avant d'utiliser une API qu'on croit connaître.
 - Tests : tous dans `__tests__/` à la racine, arborescence miroir de `src/` (configuré dans `vitest.config.ts`). Les règles métier se testent avec un faux repository (pas de base) ; la persistance se teste sur **vraie base** dans un fichier temporaire — jamais de mock pour prouver la persistance.

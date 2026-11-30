@@ -1,0 +1,26 @@
+# Issue #25 : « les tests passent » devient vérifié mécaniquement sur chaque
+# branche et chaque PR — types, lint (dont les règles de couches), tests.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [dev, main]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # version lue de packageManager dans package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Next 16 génère les types de routes/LayoutProps au build : sans lui,
+      # tsc échoue sur des noms « introuvables » (règle du CLAUDE.md local).
+      - run: pnpm build
+      - run: pnpm exec tsc --noEmit
+      - run: pnpm lint
+      - run: pnpm test

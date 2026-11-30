@@ -89,6 +89,13 @@ export default async function EditContactPage({
               label="Société"
               defaultValue={contact.company}
             />
+            <Field
+              id="edit-followup"
+              name="followup"
+              label="Relance (date)"
+              type="date"
+              defaultValue={contact.followUpAt}
+            />
             <div className="flex gap-3">
               <Button type="submit">Enregistrer</Button>
               <Link href="/admin/contacts">

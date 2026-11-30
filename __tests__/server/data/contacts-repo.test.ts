@@ -45,4 +45,17 @@ describe("persistance des contacts (vraie base SQLite)", () => {
       stage: "new",
     });
   });
+
+  it("avancer efface la relance programmée, en base (issue #21)", async () => {
+    const { db, service } = await openService();
+    const created = await service.addContact({
+      name: "À solder",
+      followUpAt: "2026-11-29",
+    });
+    await service.advanceContact(created.id, "contacted");
+    const after = await service.getContact(created.id);
+    db.close();
+    expect(after.followUpAt).toBeNull();
+    expect(after.stage).toBe("contacted");
+  });
 });

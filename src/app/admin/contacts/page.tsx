@@ -6,6 +6,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { getContactsService } from "@/server/data/contacts-service";
 import {
+  civilDay,
   isDueForFollowUp,
   NEXT_STAGES,
   normalizeContactFilter,
@@ -216,7 +217,7 @@ export default async function AdminContactsPage({
   // « blocking-prerender-current-time ») : connection() déclare qu'on est au
   // moment de la requête, « aujourd'hui » est donc le jour de chaque requête.
   await connection();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = civilDay();
   const due = contacts
     .filter((c) => isDueForFollowUp(c.followUpAt, c.stage, today))
     .sort((a, b) => (a.followUpAt! < b.followUpAt! ? -1 : 1));
