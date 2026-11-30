@@ -138,10 +138,13 @@ export class LibsqlContactsRepository implements ContactsRepository {
     }
     if (filter.q) {
       // LIKE est insensible à la casse pour l'ASCII ; les métacaractères
-      // saisis (% et _) sont échappés pour rester littéraux.
-      where.push("(name LIKE ? ESCAPE '\\' OR company LIKE ? ESCAPE '\\')");
+      // saisis (% et _) sont échappés pour rester littéraux. L'email est
+      // sondé au même titre que le nom et la société.
+      where.push(
+        "(name LIKE ? ESCAPE '\\' OR company LIKE ? ESCAPE '\\' OR email LIKE ? ESCAPE '\\')",
+      );
       const like = `%${filter.q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-      args.push(like, like);
+      args.push(like, like, like);
     }
     const sql = `${SELECT_CONTACT}${where.length ? ` WHERE ${where.join(" AND ")}` : ""} ORDER BY created_at`;
     const result = await this.db.execute({ sql, args });
