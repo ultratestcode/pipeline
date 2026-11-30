@@ -1,14 +1,21 @@
 // Suite d'acceptation du Lot 3 « Savoir qui relancer aujourd'hui »
 // (docs/lots.md). Un test par critère, sur vraie base SQLite temporaire.
 // TDD réel : tests écrits avant le code, rouge gardé avant implémentation.
-// L'horloge du groupe « À relancer » est injectée (isDueForFollowUp) ; seule
-// la fabrication des dates du test lit l'horloge réelle.
+//
+// Issue #11 : les critères portent désormais sur le HTML RENDU par
+// page.tsx (composant appelé directement), plus sur une réimplémentation
+// locale de la logique — un bug de câblage dans la page rougit le test.
 
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { civilDay, isDueForFollowUp } from "@/server/domain/contacts";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
+import { civilDay } from "@/server/domain/contacts";
+
+// La page déclare « connection() » (Cache Components) : hors runtime Next,
+// on la remplace par un noyau sans effet — tout le reste est le vrai code.
+vi.mock("next/server", () => ({ connection: async () => {} }));
 
 const dir = mkdtempSync(path.join(tmpdir(), "pipeline-lot3-"));
 const dbPath = path.join(dir, "lot3.db");
@@ -59,27 +66,42 @@ async function addContact(name: string, followup?: string): Promise<void> {
   await expect(POST(addRequest(fields))).rejects.toThrow(/NEXT_REDIRECT/);
 }
 
-// Ce que l'écran affiche dans le groupe « À relancer », dans son ordre.
-function dueNames(contacts: Awaited<ReturnType<typeof listContacts>>): string[] {
-  return contacts
-    .filter((c) => isDueForFollowUp(c.followUpAt, c.stage, TODAY))
-    .map((c) => c.name);
+// Le HTML que l'écran rend vraiment pour la liste complète.
+async function renderList(): Promise<string> {
+  const { default: AdminContactsPage } = await import(
+    "@/app/admin/contacts/page"
+  );
+  const element = await AdminContactsPage({
+    searchParams: Promise.resolve({}),
+  });
+  return renderToStaticMarkup(element);
+}
+
+// Le contenu du groupe « À relancer » : entre son titre et celui du reste.
+function dueSection(html: string): string {
+  const start = html.indexOf("À relancer");
+  const end = html.indexOf("Autres contacts");
+  expect(start, "le titre du groupe « À relancer » est rendu").toBeGreaterThanOrEqual(0);
+  return html.slice(start, end > start ? end : undefined);
 }
 
 describe("Lot 3 · Savoir qui relancer aujourd'hui", () => {
   it("critère 1 — relance à aujourd'hui : dans le groupe « À relancer »", async () => {
     await addContact("Relance aujourdhui", TODAY);
-    expect(dueNames(await listContacts())).toContain("Relance aujourdhui");
+    expect(dueSection(await renderList())).toContain("Relance aujourdhui");
   });
 
   it("critère 2 — relance passée non traitée : reste dans le groupe", async () => {
     await addContact("Relance en retard", PAST);
-    expect(dueNames(await listContacts())).toContain("Relance en retard");
+    const section = dueSection(await renderList());
+    expect(section).toContain("Relance en retard");
+    expect(section).toContain("en retard"); // le badge est rendu aussi
   });
 
   it("critère 3 — relance future : hors du groupe", async () => {
     await addContact("Relance trop tôt", FUTURE);
-    expect(dueNames(await listContacts())).not.toContain("Relance trop tôt");
+    const section = dueSection(await renderList());
+    expect(section).not.toContain("Relance trop tôt");
   });
 
   it("critère 4 — date saisie : persistée après fermeture et réouverture", async () => {
@@ -117,7 +139,7 @@ describe("Lot 3 · Savoir qui relancer aujourd'hui", () => {
     ).catch(() => null);
 
     // Avancer = traiter la relance : la date est soldée, plus de groupe.
-    expect(dueNames(await listContacts())).not.toContain("Relance soldee");
+    expect(dueSection(await renderList())).not.toContain("Relance soldee");
     const after = (await listContacts()).find(
       (c) => c.name === "Relance soldee",
     );
