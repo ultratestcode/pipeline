@@ -7,7 +7,22 @@ import {
   civilDay,
   isDueForFollowUp,
   normalizeNewContactInput,
+  partitionByFollowUp,
+  type Contact,
 } from "@/server/domain/contacts";
+
+function seededContact(id: string, followUpAt: string | null, stage: "new" | "won" = "new"): Contact {
+  return {
+    id,
+    name: id,
+    email: null,
+    company: null,
+    stage,
+    followUpAt,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+}
 
 const TODAY = "2026-11-21";
 
@@ -51,6 +66,27 @@ describe("civilDay — le jour « aujourd'hui » du groupe (issue #22)", () => {
     } finally {
       process.env.TZ = saved;
     }
+  });
+});
+
+describe("partitionByFollowUp — regroupement de la liste (issue #11)", () => {
+  it("groupe les dues dans l'ordre croissant, le reste après", () => {
+    const { due, rest } = partitionByFollowUp(
+      [
+        seededContact("creme", "2026-11-10", "won"), // terminale : repos
+        seededContact("retard", "2026-11-19"),
+        seededContact("aujourdhui", TODAY),
+        seededContact("futur", "2026-11-25"),
+        seededContact("sans-date", null),
+      ],
+      TODAY,
+    );
+    expect(due.map((c) => c.id)).toEqual(["retard", "aujourdhui"]);
+    expect(rest.map((c) => c.id)).toEqual([
+      "creme",
+      "futur",
+      "sans-date",
+    ]);
   });
 });
 

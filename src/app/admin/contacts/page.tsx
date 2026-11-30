@@ -10,6 +10,7 @@ import {
   isDueForFollowUp,
   NEXT_STAGES,
   normalizeContactFilter,
+  partitionByFollowUp,
   STAGES,
   type Contact,
   type Stage,
@@ -211,19 +212,14 @@ export default async function AdminContactsPage({
     await getContactsService()
   ).searchContacts(filter);
 
-  // Groupe « À relancer » en tête (dates dues ou en retard, la plus proche
-  // d'abord), le reste ensuite dans l'ordre de création.
   // L'horloge est une valeur instable sous Cache Components (garde
   // « blocking-prerender-current-time ») : connection() déclare qu'on est au
   // moment de la requête, « aujourd'hui » est donc le jour de chaque requête.
+  // Le regroupement lui-même est la règle du domaine (issue #11), pas une
+  // réécriture locale.
   await connection();
   const today = civilDay();
-  const due = contacts
-    .filter((c) => isDueForFollowUp(c.followUpAt, c.stage, today))
-    .sort((a, b) => (a.followUpAt! < b.followUpAt! ? -1 : 1));
-  const rest = contacts.filter(
-    (c) => !isDueForFollowUp(c.followUpAt, c.stage, today),
-  );
+  const { due, rest } = partitionByFollowUp(contacts, today);
 
   // Demande de suppression en attente de confirmation (?confirm=<id>).
   const confirmToDelete = confirmId
