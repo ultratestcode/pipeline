@@ -18,6 +18,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Next 16 génère les types de routes/LayoutProps au build : sans lui,
+      # tsc échoue sur des noms « introuvables » (règle du CLAUDE.md local).
+      - run: pnpm build
       - run: pnpm exec tsc --noEmit
       - run: pnpm lint
       - run: pnpm test
