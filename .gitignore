@@ -48,3 +48,6 @@ next-env.d.ts
 
 # captures et snapshots du MCP playwright
 .playwright-mcp/
+
+# worktrees git des agents parallèles (leçon MH-10)
+.claude/worktrees/

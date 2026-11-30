@@ -1,0 +1,5 @@
+# Fichiers ignorés par Git mais à recopier dans chaque worktree (MH-10).
+# Syntaxe .gitignore. Sans .env.local, un agent du worktree n'a ni
+# PIPELINE_DB_PATH ni les variables Turso.
+.env*
+!.env.example
