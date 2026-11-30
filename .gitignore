@@ -51,3 +51,7 @@ next-env.d.ts
 
 # worktrees git des agents parallèles (leçon MH-10)
 .claude/worktrees/
+
+# réglages et instructions locaux, à toi et à personne d'autre (pack harnais)
+CLAUDE.local.md
+.claude/settings.local.json
