@@ -92,9 +92,10 @@ export function civilDay(now: Date = new Date()): string {
 }
 
 // Lot 3 (issue #11) : regroupement de la liste — « À relancer » (dates dues
-// ou en retard, la plus proche d'abord), puis « Autres contacts » dans
-// l'ordre de création. Règle pure appelée par la page sans qu'elle la
-// réécrive, donc testable sans écran.
+// ou en retard, la plus proche d'abord), puis « Autres contacts » triés par
+// nom alphabétique local (fr), insensible à la casse et aux accents via
+// localeCompare. Règle pure appelée par la page sans qu'elle la réécrive,
+// donc testable sans écran.
 export function partitionByFollowUp(
   contacts: Contact[],
   today: string,
@@ -103,9 +104,9 @@ export function partitionByFollowUp(
     due: contacts
       .filter((c) => isDueForFollowUp(c.followUpAt, c.stage, today))
       .sort((a, b) => (a.followUpAt! < b.followUpAt! ? -1 : 1)),
-    rest: contacts.filter(
-      (c) => !isDueForFollowUp(c.followUpAt, c.stage, today),
-    ),
+    rest: contacts
+      .filter((c) => !isDueForFollowUp(c.followUpAt, c.stage, today))
+      .sort((a, b) => a.name.localeCompare(b.name, "fr")),
   };
 }
 
