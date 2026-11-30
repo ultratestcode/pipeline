@@ -20,6 +20,31 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Seed de démonstration
+
+Le script `scripts/seed-demo.mjs` insère un jeu de contacts de démo en passant
+par l'API HTTP du serveur (écritures idempotentes, lectures en lecture seule sur
+la base active). Lancer d'abord `pnpm dev`, puis :
+
+```bash
+node scripts/seed-demo.mjs
+```
+
+Il n'y a pas de script pnpm dédié pour le seed, c'est un `node` direct. La
+variable `BASE` indique l'URL du serveur à semer (défaut
+`http://127.0.0.1:3000`), par exemple pour un autre port :
+
+```bash
+BASE=http://127.0.0.1:3010 node scripts/seed-demo.mjs
+```
+
+## Tests
+
+```bash
+pnpm test                                          # toute la suite (vitest run)
+pnpm vitest run __tests__/chemin/vers/test.test.ts # un seul fichier de test
+```
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
