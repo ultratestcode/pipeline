@@ -91,6 +91,24 @@ export function civilDay(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+// Lot 3 (issue #11) : regroupement de la liste — « À relancer » (dates dues
+// ou en retard, la plus proche d'abord), puis « Autres contacts » dans
+// l'ordre de création. Règle pure appelée par la page sans qu'elle la
+// réécrive, donc testable sans écran.
+export function partitionByFollowUp(
+  contacts: Contact[],
+  today: string,
+): { due: Contact[]; rest: Contact[] } {
+  return {
+    due: contacts
+      .filter((c) => isDueForFollowUp(c.followUpAt, c.stage, today))
+      .sort((a, b) => (a.followUpAt! < b.followUpAt! ? -1 : 1)),
+    rest: contacts.filter(
+      (c) => !isDueForFollowUp(c.followUpAt, c.stage, today),
+    ),
+  };
+}
+
 export function isStage(value: unknown): value is Stage {
   return (STAGES as readonly unknown[]).includes(value);
 }
