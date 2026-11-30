@@ -88,6 +88,25 @@ describe("partitionByFollowUp — regroupement de la liste (issue #11)", () => {
       "sans-date",
     ]);
   });
+
+  it("trie le groupe « Autres contacts » par nom alphabétique local", () => {
+    // Noms semés dans le désordre, avec accent et majuscule : l'ordre
+    // attendu est l'ordre alphabétique local (fr), insensible à la casse.
+    const named = (name: string): Contact => ({
+      ...seededContact(name, null),
+      name,
+    });
+    const { rest } = partitionByFollowUp(
+      [named("Zoë"), named("camille"), named("Émile"), named("bruno")],
+      TODAY,
+    );
+    expect(rest.map((c) => c.name)).toEqual([
+      "bruno",
+      "camille",
+      "Émile",
+      "Zoë",
+    ]);
+  });
 });
 
 describe("normalizeNewContactInput — date de relance", () => {
